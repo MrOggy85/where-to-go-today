@@ -124,4 +124,4 @@ record is added by hand. Roles: developers.cloudflare.com/workers/authorization/
 - **Housekeeping is a cron**, not timers: expired sessions, stale login counters, old log
   lines (`scheduled` in `src/index.ts`; locally `curl 127.0.0.1:8787/cdn-cgi/local/scheduled`).
 - **One way in.** `workers_dev` and `preview_urls` are off, so the Worker answers only on
-  the Custom Domain.
+  its Route (the proxied hostname), never on a Custom Domain.
