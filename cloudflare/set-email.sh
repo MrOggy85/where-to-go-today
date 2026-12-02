@@ -16,7 +16,7 @@ where="${1:-}"
 list() {
   ./wr d1 execute DB "$where" --json --command 'SELECT name, email FROM profiles ORDER BY created_at' </dev/null |
     python3 -c 'import json,sys
-for r in json.load(sys.stdin)[0]["results"]: print(f"{r[\"name\"]:<16} {r[\"email\"] or \"-\"}")'
+for r in json.load(sys.stdin)[0]["results"]: print("%-16s %s" % (r["name"], r["email"] or "-"))'
 }
 
 if [[ $# -eq 1 ]]; then list; exit 0; fi
