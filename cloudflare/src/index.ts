@@ -27,6 +27,9 @@ export interface Env {
   OPS_TOKEN?: string;
   /** For new password hashes. 100,000 at most: Workers refuses more. */
   PBKDF2_ITERATIONS?: string;
+  /** Cloudflare Access: `<team>.cloudflareaccess.com` and the application's AUD tag. Both set = Access mode. */
+  ACCESS_TEAM_DOMAIN?: string;
+  ACCESS_AUD?: string;
 }
 
 let ready = false;
@@ -39,6 +42,9 @@ function setup(env: Env) {
     dev: false,
     pbkdf2Iterations: iterations > 0 && iterations <= 100_000 ? iterations : 100_000,
     maxPhotoBytes: MAX_PHOTO_BYTES,
+    access: env.ACCESS_TEAM_DOMAIN && env.ACCESS_AUD
+      ? { teamDomain: env.ACCESS_TEAM_DOMAIN, aud: env.ACCESS_AUD }
+      : null,
   });
   useDriver(d1Driver(env.DB));
   usePhotoStore(d1PhotoStore(env.DB));

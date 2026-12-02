@@ -61,3 +61,11 @@ export async function createProfile(householdId: string, name: string): Promise<
   );
   return { id, name };
 }
+
+/** The profile a verified sign-in email belongs to (Cloudflare Access mode). Emails are stored lower-case. */
+export function getProfileByEmail(email: string): Promise<(Profile & { householdId: string }) | null> {
+  return row<Profile & { householdId: string }>(
+    'SELECT id, name, household_id AS householdId FROM profiles WHERE email = ?',
+    email.toLowerCase(),
+  );
+}

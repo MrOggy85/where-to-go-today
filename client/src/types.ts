@@ -89,6 +89,8 @@ export interface Me {
   household?: { id: string };
   profile?: Profile | null;
   profiles?: Profile[];
+  /** Cloudflare Access is the login: no password form, no profile picker. */
+  access?: boolean;
 }
 
 export interface Recommendation {

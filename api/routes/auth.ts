@@ -13,22 +13,29 @@ import { verifyPassword } from '../auth/password.ts';
 import { getHousehold, getProfile, listProfiles } from '../db/households.ts';
 import { errorResponse, jsonResponse, readJson } from '../db/validate.ts';
 import logger from '../logger.ts';
+import { config } from '../config.ts';
+
+/** Where Cloudflare Access ends its sign-in; the client goes there on Sign out in Access mode. */
+const ACCESS_LOGOUT = '/cdn-cgi/access/logout';
 
 const MAX_PASSWORD = 200;
 
 /** Profiles are only listed after the password check, so names do not leak pre-auth. */
 export async function getMe(auth: Auth | null): Promise<Response> {
-  if (!auth) return jsonResponse({ authenticated: false }, 200);
+  if (!auth) return jsonResponse({ authenticated: false, ...(config.access ? { access: true } : {}) }, 200);
 
   return jsonResponse({
     authenticated: true,
     household: { id: auth.householdId },
     profile: auth.profile,
     profiles: await listProfiles(auth.householdId),
+    ...(config.access ? { access: true } : {}),
   });
 }
 
 export async function postLogin(req: Request, ip: string): Promise<Response> {
+  // Under Cloudflare Access the password is not a way in at all.
+  if (config.access) return errorResponse('not found', 404);
   if (!await loginAllowed(ip)) return errorResponse('too many attempts, try again later', 429);
 
   const parsed = await readJson<{ password?: unknown }>(req);
@@ -60,6 +67,8 @@ export async function postLogin(req: Request, ip: string): Promise<Response> {
 }
 
 export async function postProfile(req: Request, auth: Auth): Promise<Response> {
+  // Under Cloudflare Access the signed-in email decides the profile.
+  if (config.access) return errorResponse('not found', 404);
   const parsed = await readJson<{ profileId?: unknown }>(req);
   if (!parsed.ok) return parsed.resp;
 
@@ -74,6 +83,7 @@ export async function postProfile(req: Request, auth: Auth): Promise<Response> {
 }
 
 export async function postLogout(auth: Auth | null): Promise<Response> {
+  if (config.access) return jsonResponse({ authenticated: false, logoutUrl: ACCESS_LOGOUT });
   if (auth) await destroySession(auth.sessionId);
   return withCookie(jsonResponse({ authenticated: false }), clearedCookie());
 }

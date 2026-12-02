@@ -16,7 +16,9 @@ CREATE TABLE IF NOT EXISTS profiles (
   id           TEXT PRIMARY KEY,
   household_id TEXT NOT NULL REFERENCES households(id) ON DELETE CASCADE,
   name         TEXT NOT NULL,
-  created_at   TEXT NOT NULL
+  created_at   TEXT NOT NULL,
+  -- Cloudflare Access mode only: the sign-in email (lower-case) that is this profile.
+  email        TEXT
 );
 
 CREATE INDEX IF NOT EXISTS profiles_household ON profiles(household_id);

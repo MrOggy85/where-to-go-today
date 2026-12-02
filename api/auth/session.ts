@@ -1,6 +1,8 @@
 import { nowIso, row, run } from '../db/db.ts';
 import { config } from '../config.ts';
-import { getProfile } from '../db/households.ts';
+import { getProfile, getProfileByEmail } from '../db/households.ts';
+import { accessIdentity } from './access.ts';
+import logger from '../logger.ts';
 import type { Profile } from '../db/types.ts';
 
 export const COOKIE_NAME = 'wstd_session';
@@ -51,6 +53,7 @@ export async function destroySession(sessionId: string) {
 
 /** Reads the session cookie and resolves it, or returns null. Expired rows are rejected. */
 export async function resolveAuth(req: Request): Promise<Auth | null> {
+  if (config.access) return await resolveAccess(req);
   const id = readCookie(req, COOKIE_NAME);
   if (!id) return null;
 
@@ -67,6 +70,27 @@ export async function resolveAuth(req: Request): Promise<Auth | null> {
     householdId: s.household_id,
     profile: s.profile_id ? await getProfile(s.household_id, s.profile_id) : null,
   };
+}
+
+const unknownLogged = new Set<string>();
+
+/**
+ * Cloudflare Access mode: the verified email is the whole login. No cookie of ours, no profile picker; the session id
+ * is the Access sign-in (user + issue time), so the logs' `sid` still follows one sign-in across networks.
+ */
+async function resolveAccess(req: Request): Promise<Auth | null> {
+  const id = await accessIdentity(req);
+  if (!id) return null;
+  const p = await getProfileByEmail(id.email);
+  if (!p) {
+    // Access let them in, but no profile has this address: the Access policy and the profiles disagree.
+    if (!unknownLogged.has(id.email)) {
+      unknownLogged.add(id.email);
+      logger.warn('access email has no profile', { sid: await sessionTag(id.login) });
+    }
+    return null;
+  }
+  return { sessionId: id.login, householdId: p.householdId, profile: { id: p.id, name: p.name } };
 }
 
 const tags = new Map<string, string>();

@@ -17,14 +17,30 @@ export class ApiError extends Error {
   }
 }
 
+/** Set from /api/auth/me: Cloudflare Access is the login. */
+let behindAccess = false;
+const RELOAD_KEY = 'access-reload-at';
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   // FormData must set its own content-type: the multipart boundary is part of it.
   const json = init?.body !== undefined && !(init.body instanceof FormData);
 
-  const resp = await fetch(path, {
-    ...init,
-    headers: json ? { 'content-type': 'application/json', ...init?.headers } : init?.headers,
-  });
+  let resp: Response;
+  try {
+    resp = await fetch(path, {
+      ...init,
+      headers: json ? { 'content-type': 'application/json', ...init?.headers } : init?.headers,
+    });
+  } catch (err) {
+    // When the Access sign-in expires, the edge redirects an api call to the sign-in page on another origin, which
+    // fetch reports as a network error. A page load follows that redirect, so reload, at most once a minute.
+    const last = Number(sessionStorage.getItem(RELOAD_KEY) ?? 0);
+    if (behindAccess && navigator.onLine && Date.now() - last > 60_000) {
+      sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+      location.reload();
+    }
+    throw err;
+  }
 
   const text = await resp.text();
   const body = text ? JSON.parse(text) : {};
@@ -34,14 +50,18 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  me: () => request<Me>('/api/auth/me'),
+  me: async () => {
+    const me = await request<Me>('/api/auth/me');
+    behindAccess = !!me.access;
+    return me;
+  },
 
   login: (password: string) => request<Me>('/api/auth/login', { method: 'POST', body: JSON.stringify({ password }) }),
 
   chooseProfile: (profileId: string) =>
     request<{ profile: Me['profile'] }>('/api/auth/profile', { method: 'POST', body: JSON.stringify({ profileId }) }),
 
-  logout: () => request<Me>('/api/auth/logout', { method: 'POST' }),
+  logout: () => request<Me & { logoutUrl?: string }>('/api/auth/logout', { method: 'POST' }),
 
   today: (picks: WeatherPicks, maxTravelMinutes?: number, availableMinutes?: number) => {
     const params = new URLSearchParams();

@@ -29,6 +29,7 @@ Nothing is installed on the host.
 | `./deploy.sh` | bundle, check, migrations, deploy, health check |
 | `./migrate-data.sh --local\|--remote` | copy `deploy/data` (SQLite + photos) into D1 |
 | `./set-password.sh --local\|--remote` | set the household password (asked twice, no echo) |
+| `./set-email.sh --remote [<profile> <email>]` | link a profile to its Access sign-in email (list without args) |
 | `./set-token.sh` | store the Cloudflare API token (no echo, checked, 0600 outside the repo) |
 
 `wrangler.jsonc` is **generated** from `wrangler.template.jsonc` and `.env` on every `./wr`
@@ -77,6 +78,29 @@ made in the dashboard first. No R2: photos live in D1 (below). If scoping to the
 reports of that), scope Workers Editor to all Workers instead. **No DNS permission**:
 whoever can edit the zone's records can redirect its mail, so each app's one proxied
 record is added by hand. Roles: developers.cloudflare.com/workers/authorization/.
+
+## Google sign-in (Cloudflare Access)
+
+Since 2026-12-03 the app can sit behind **Cloudflare Access** (Zero Trust, Free plan): the edge
+asks for a Google account, or a one-time code mailed to an allowed address, before anything
+reaches the Worker. The Worker then verifies the `Cf-Access-Jwt-Assertion` token on every
+request (`api/auth/access.ts`) and maps its email to a profile; no password, no picker.
+Access is per application, so other hostnames are untouched.
+
+Order matters: with `ACCESS_TEAM_DOMAIN`/`ACCESS_AUD` set and no Access in front, nobody gets in.
+
+1. Zero Trust → Settings → Authentication: login methods **Google** and **One-time PIN**.
+2. Access → Applications → Self-hosted, the app's hostname, session duration 1 month,
+   policy *Allow* with the family's emails. Its **Application Audience (AUD) tag** is `ACCESS_AUD`.
+3. A second application for the same hostname, paths `api/ops` and `api/health`, policy
+   **Bypass / Everyone**: the home server's watcher and `deploy.sh` reach those with no
+   browser (`/api/ops` stays behind `OPS_TOKEN`; health says only "ok").
+4. `./set-email.sh --remote <profile> <email>` for each profile.
+5. `ACCESS_TEAM_DOMAIN=<team>.cloudflareaccess.com` and `ACCESS_AUD=` in `.env`, `./deploy.sh`.
+
+Back to the password: empty both in `.env`, deploy, then remove the Access application.
+Sign out goes to `/cdn-cgi/access/logout`. When the Access sign-in expires, an api call is
+redirected to the sign-in page, which fetch sees as a network error; the client reloads once.
 
 ## Things that differ from the Deno server, and why
 

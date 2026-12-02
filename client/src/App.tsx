@@ -97,7 +97,12 @@ export function App() {
   const profile = me.profile;
 
   async function signOut() {
-    await api.logout();
+    const out = await api.logout();
+    // Under Cloudflare Access, signing out ends the Access sign-in; the page then asks for Google again.
+    if (out.logoutUrl) {
+      location.href = out.logoutUrl;
+      return;
+    }
     setMe({ authenticated: false });
     navigate('/');
   }

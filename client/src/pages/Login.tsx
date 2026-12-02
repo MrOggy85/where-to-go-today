@@ -43,6 +43,22 @@ export function Login({ me, onChange }: Props) {
 
   const picking = me.authenticated && me.profiles;
 
+  // Cloudflare Access let this account through, but no profile has its address.
+  if (me.access) {
+    return (
+      <div>
+        <div className={css.brand}>
+          <span className={css.mark}>
+            <Compass size={28} />
+          </span>
+          <h1 className={css.wordmark}>What should we do today?</h1>
+          <p className={css.sub}>This account is not part of the household.</p>
+        </div>
+        <a className={css.submit} href='/cdn-cgi/access/logout'>Use another account</a>
+      </div>
+    );
+  }
+
   return (
     <div>
       <div className={css.brand}>

@@ -47,7 +47,16 @@
   // abroad without a step); `JP` or `JP,SE` turns the filter on, before anything else.
   // PBKDF2_ITERATIONS: for new password hashes, at most 100000 on Workers. Lower it only
   // if logins exceed the Free plan's CPU limit (Observability -> CPU time).
-  "vars": { "GEO_ALLOW_COUNTRIES": "", "PBKDF2_ITERATIONS": "100000" },
+  // ACCESS_TEAM_DOMAIN + ACCESS_AUD: both set = Cloudflare Access mode (Google sign-in in
+  // front; the verified email picks the profile; no password, no picker). Empty = password.
+  // From .env, not this public file. Set them only once the Access application exists:
+  // with them set and no Access in front, nobody gets in (fails closed).
+  "vars": {
+    "GEO_ALLOW_COUNTRIES": "",
+    "PBKDF2_ITERATIONS": "100000",
+    "ACCESS_TEAM_DOMAIN": "__ACCESS_TEAM_DOMAIN__",
+    "ACCESS_AUD": "__ACCESS_AUD__"
+  },
   // OPS_TOKEN is a secret: ./wr secret put OPS_TOKEN
 
   // 03:17 JST: expired sessions, stale login counters, log lines past 90 days.

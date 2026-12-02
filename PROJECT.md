@@ -701,10 +701,21 @@ Every request must verify that the requested object belongs to the authenticated
 
 Write endpoints should also reject cross-origin requests.
 
+### Cloudflare Access mode (2026-12-03)
+
+On Cloudflare, the login can be Cloudflare Access instead of the password: the edge asks for a Google
+account (or a one-time email code) before any request reaches the Worker, and the Worker checks the
+signed Access token on every request itself (`api/auth/access.ts`: signature, audience, issuer,
+expiry). The token's email picks the profile (`profiles.email`), so there is no password and no
+profile picker. The password login and profile selection answer 404 in this mode. An email with no
+profile gets nothing. Access mode is on only when both `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` are
+set; otherwise the password login above applies. Why: the family should sign in with the account
+they already have, and one Access sign-in covers every app on Cloudflare.
+
 ### Deliberate non-goals for auth v1
 
 - public account creation
-- social login
+- social login inside the app (Access mode does it at the edge instead)
 - password recovery by email
 - organization/team permissions
 - complex roles

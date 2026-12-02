@@ -23,6 +23,10 @@ export function migrate(db: DatabaseSync) {
   // want_to_go is now derived from "active and never visited", so the stored value goes away.
   db.exec("UPDATE places SET status = 'active' WHERE status = 'want_to_go'");
 
+  // Cloudflare Access mode: the sign-in email picks the profile.
+  if (!columns(db, 'profiles').has('email')) db.exec('ALTER TABLE profiles ADD COLUMN email TEXT');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS profiles_email ON profiles(email)');
+
   promoteCategories(db);
 }
 
