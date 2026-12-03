@@ -1,6 +1,6 @@
 #!/bin/bash
-# Links a profile to the email it signs in with under Cloudflare Access (README,
-# "Google sign-in"). The address lives only in D1, never in this public repo.
+# Links a profile to the email it signs in with under Sign in with Google (README,
+# "Sign in with Google"). The address lives only in D1, never in this public repo.
 #
 #   ./set-email.sh --remote                       list profiles and their emails
 #   ./set-email.sh --remote <profile> <email>     set it (profile by name, any case)

@@ -29,7 +29,8 @@ Nothing is installed on the host.
 | `./deploy.sh` | bundle, check, migrations, deploy, health check |
 | `./migrate-data.sh --local\|--remote` | copy `deploy/data` (SQLite + photos) into D1 |
 | `./set-password.sh --local\|--remote` | set the household password (asked twice, no echo) |
-| `./set-email.sh --remote [<profile> <email>]` | link a profile to its Access sign-in email (list without args) |
+| `./set-email.sh --remote [<profile> <email>]` | link a profile to its Google sign-in email (list without args) |
+| `./set-google.sh [--off]` | turn Sign in with Google on (client id + secret) or off |
 | `./set-token.sh` | store the Cloudflare API token (no echo, checked, 0600 outside the repo) |
 
 `wrangler.jsonc` is **generated** from `wrangler.template.jsonc` and `.env` on every `./wr`
@@ -79,28 +80,26 @@ reports of that), scope Workers Editor to all Workers instead. **No DNS permissi
 whoever can edit the zone's records can redirect its mail, so each app's one proxied
 record is added by hand. Roles: developers.cloudflare.com/workers/authorization/.
 
-## Google sign-in (Cloudflare Access)
+## Sign in with Google
 
-Since 2026-12-03 the app can sit behind **Cloudflare Access** (Zero Trust, Free plan): the edge
-asks for a Google account, or a one-time code mailed to an allowed address, before anything
-reaches the Worker. The Worker then verifies the `Cf-Access-Jwt-Assertion` token on every
-request (`api/auth/access.ts`) and maps its email to a profile; no password, no picker.
-Access is per application, so other hostnames are untouched.
+Since 2026-12-03 the Worker can do the login with Google itself (OpenID Connect code flow
+with PKCE; `api/auth/google.ts`, self-contained so another app can copy it). The verified
+Google email picks the profile (`profiles.email`) and the app's own 30-day session cookie is
+issued, so the access watcher's `login succeeded` / `login failed` lines are unchanged (with
+`method: google`). The password login and the profile picker answer 404 while it is on.
+(Cloudflare Access would have done this at the edge, but its Free plan asks for a card.)
 
-Order matters: with `ACCESS_TEAM_DOMAIN`/`ACCESS_AUD` set and no Access in front, nobody gets in.
+Turning it on:
 
-1. Zero Trust → Settings → Authentication: login methods **Google** and **One-time PIN**.
-2. Access → Applications → Self-hosted, the app's hostname, session duration 1 month,
-   policy *Allow* with the family's emails. Its **Application Audience (AUD) tag** is `ACCESS_AUD`.
-3. A second application for the same hostname, paths `api/ops` and `api/health`, policy
-   **Bypass / Everyone**: the home server's watcher and `deploy.sh` reach those with no
-   browser (`/api/ops` stays behind `OPS_TOKEN`; health says only "ok").
-4. `./set-email.sh --remote <profile> <email>` for each profile.
-5. `ACCESS_TEAM_DOMAIN=<team>.cloudflareaccess.com` and `ACCESS_AUD=` in `.env`, `./deploy.sh`.
+1. Google Cloud Console, a project of its own: Google Auth Platform → Branding (app name,
+   support email), Audience **External** and **Publish** (in Testing only listed test users
+   can sign in), Clients → Create → **Web application**, Authorized redirect URI
+   `https://<HOSTNAME>/api/auth/google/callback`. Scopes are only `openid email`, which need
+   no Google review.
+2. `./set-email.sh --remote <profile> <email>` for each profile.
+3. `./set-google.sh` (client id, then the secret without echo), then `./deploy.sh`.
 
-Back to the password: empty both in `.env`, deploy, then remove the Access application.
-Sign out goes to `/cdn-cgi/access/logout`. When the Access sign-in expires, an api call is
-redirected to the sign-in page, which fetch sees as a network error; the client reloads once.
+Off again: `./set-google.sh --off`, then `./deploy.sh`; the password login is back.
 
 ## Things that differ from the Deno server, and why
 

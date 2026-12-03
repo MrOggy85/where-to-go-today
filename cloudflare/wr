@@ -34,8 +34,7 @@ ZONE_NAME="localhost"
 D1_NAME="where-to-go-today"
 D1_ID="00000000-0000-0000-0000-000000000000"
 TOKEN_FILE=""
-ACCESS_TEAM_DOMAIN=""
-ACCESS_AUD=""
+GOOGLE_CLIENT_ID=""
 HAVE_ENV=0
 if [[ -f "$HERE/.env" ]]; then
   # shellcheck disable=SC1091
@@ -54,8 +53,7 @@ render() {
       -e "s|__ZONE__|$ZONE_NAME|" \
       -e "s|__D1_NAME__|$D1_NAME|" \
       -e "s|__D1_ID__|${D1_ID:-00000000-0000-0000-0000-000000000000}|" \
-      -e "s|__ACCESS_TEAM_DOMAIN__|$ACCESS_TEAM_DOMAIN|" \
-      -e "s|__ACCESS_AUD__|$ACCESS_AUD|" \
+      -e "s|__GOOGLE_CLIENT_ID__|$GOOGLE_CLIENT_ID|" \
       "$HERE/wrangler.template.jsonc" > "$HERE/wrangler.jsonc"
 }
 render

@@ -3,7 +3,7 @@ import { type Auth, resolveAuth, sessionTag } from './auth/session.ts';
 import { originAllowed } from './auth/guard.ts';
 import { errorResponse } from './db/validate.ts';
 import { getHealth } from './routes/health.ts';
-import { getMe, postLogin, postLogout, postProfile } from './routes/auth.ts';
+import { getGoogleCallback, getGoogleStart, getMe, postLogin, postLogout, postProfile } from './routes/auth.ts';
 import { deletePlaceById, getPlaceById, getPlaces, postPlaces, putPlace } from './routes/places.ts';
 import { deleteVisitById, getPlaceVisits, getVisitById, getVisits, postPlaceVisit, putVisit } from './routes/visits.ts';
 import { deletePhotoById, getPhotoFile, getPhotos, postPlacePhotos } from './routes/photos.ts';
@@ -91,6 +91,10 @@ async function routeApi(
 
   if (path === '/api/auth/login' && method === 'POST') {
     return { resp: await postLogin(req, ip), profileId: null };
+  }
+  if (path === '/api/auth/google' && method === 'GET') return { resp: await getGoogleStart(url), profileId: null };
+  if (path === '/api/auth/google/callback' && method === 'GET') {
+    return { resp: await getGoogleCallback(req, url, ip), profileId: null };
   }
 
   const auth: Auth | null = await resolveAuth(req);

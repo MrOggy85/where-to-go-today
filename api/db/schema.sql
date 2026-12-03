@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS profiles (
   household_id TEXT NOT NULL REFERENCES households(id) ON DELETE CASCADE,
   name         TEXT NOT NULL,
   created_at   TEXT NOT NULL,
-  -- Cloudflare Access mode only: the sign-in email (lower-case) that is this profile.
+  -- Sign in with Google only: the sign-in email (lower-case) that is this profile.
   email        TEXT
 );
 

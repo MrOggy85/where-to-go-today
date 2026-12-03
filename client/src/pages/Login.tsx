@@ -10,8 +10,25 @@ interface Props {
   onChange: (me: Me) => void;
 }
 
-/** Two steps: the shared household password, then which adult is holding the phone. */
+const NOT_HOUSEHOLD = 'This Google account is not part of the household.';
+
+/** Why the last Google sign-in failed, from `?login=` on the way back, read once and taken off the address. */
+function takeLoginError(): string | null {
+  const why = new URLSearchParams(location.search).get('login');
+  if (!why) return null;
+  history.replaceState(null, '', location.pathname + location.hash);
+  if (why === 'not-household') return NOT_HOUSEHOLD;
+  if (why === 'cancelled') return null;
+  if (why === 'throttled') return 'Too many attempts, try again later.';
+  return 'Google sign-in did not work. Try again.';
+}
+
+/**
+ * With Google sign-in: one button. Otherwise two steps: the shared household password, then which adult is holding
+ * the phone.
+ */
 export function Login({ me, onChange }: Props) {
+  const [loginError] = useState(takeLoginError);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -43,8 +60,7 @@ export function Login({ me, onChange }: Props) {
 
   const picking = me.authenticated && me.profiles;
 
-  // Cloudflare Access let this account through, but no profile has its address.
-  if (me.access) {
+  if (me.google) {
     return (
       <div>
         <div className={css.brand}>
@@ -52,9 +68,15 @@ export function Login({ me, onChange }: Props) {
             <Compass size={28} />
           </span>
           <h1 className={css.wordmark}>What should we do today?</h1>
-          <p className={css.sub}>This account is not part of the household.</p>
+          <p className={css.sub}>A private family outing planner</p>
         </div>
-        <a className={css.submit} href='/cdn-cgi/access/logout'>Use another account</a>
+        {loginError && <p className={ui.error}>{loginError}</p>}
+        <a
+          className={css.submit}
+          href={loginError === NOT_HOUSEHOLD ? '/api/auth/google?choose=1' : '/api/auth/google'}
+        >
+          {loginError === NOT_HOUSEHOLD ? 'Use another Google account' : 'Sign in with Google'}
+        </a>
       </div>
     );
   }
