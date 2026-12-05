@@ -91,11 +91,11 @@ issued, so the access watcher's `login succeeded` / `login failed` lines are unc
 
 Turning it on:
 
-1. Google Cloud Console, a project of its own: Google Auth Platform → Branding (app name,
-   support email), Audience **External** and **Publish** (in Testing only listed test users
-   can sign in), Clients → Create → **Web application**, Authorized redirect URI
-   `https://<HOSTNAME>/api/auth/google/callback`. Scopes are only `openid email`, which need
-   no Google review.
+1. Google Cloud Console: Google Auth Platform → Branding (app name, support email),
+   Audience **External**, left in **Testing** with each person added as a **test user**
+   (only they get past Google: a second allowlist), Clients → Create → **Web application**,
+   Authorized redirect URI `https://<HOSTNAME>/api/auth/google/callback`. Scopes are only
+   `openid email`, which need no Google review.
 2. `./set-email.sh --remote <profile> <email>` for each profile.
 3. `./set-google.sh` (client id, then the secret without echo), then `./deploy.sh`.
 
