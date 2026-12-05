@@ -84,7 +84,7 @@ record is added by hand. Roles: developers.cloudflare.com/workers/authorization/
 
 Since 2026-12-03 the Worker can do the login with Google itself (OpenID Connect code flow
 with PKCE; `api/auth/google.ts`, self-contained so another app can copy it). The verified
-Google email picks the profile (`profiles.email`) and the app's own 30-day session cookie is
+Google email picks the profile (`profiles.email`) and the app's own session cookie (a year, renewed on use) is
 issued, so the access watcher's `login succeeded` / `login failed` lines are unchanged (with
 `method: google`). The password login and the profile picker answer 404 while it is on.
 (Cloudflare Access would have done this at the edge, but its Free plan asks for a card.)

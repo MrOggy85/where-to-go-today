@@ -690,7 +690,7 @@ Cookie requirements:
 - `HttpOnly`
 - `Secure` in production
 - `SameSite=Lax`
-- appropriate expiry
+- a year, renewed on use (at most once a day), so the family signs in once per device
 - rotate session on login
 
 SQLite stores session records with an expiry timestamp. Expired sessions are rejected and periodically cleaned up.

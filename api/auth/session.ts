@@ -4,12 +4,19 @@ import { getProfile } from '../db/households.ts';
 import type { Profile } from '../db/types.ts';
 
 export const COOKIE_NAME = 'wstd_session';
-const SESSION_DAYS = 30;
+/**
+ * A year, renewed on use: someone who opens the app at least once a year never signs in again. A session is
+ * renewed at most once a day, so an active one costs one extra write a day.
+ */
+const SESSION_DAYS = 365;
+const RENEW_AFTER_MS = 86_400_000;
 
 export interface Auth {
   sessionId: string;
   householdId: string;
   profile: Profile | null;
+  /** The expiry moved forward on this request: send the cookie again so the browser's copy moves with it. */
+  renewed?: boolean;
 }
 
 interface SessionRow {
@@ -64,9 +71,16 @@ export async function resolveAuth(req: Request): Promise<Auth | null> {
     return null;
   }
 
+  let renewed = false;
+  if (Date.parse(expiry()) - Date.parse(s.expires_at) > RENEW_AFTER_MS) {
+    await run('UPDATE sessions SET expires_at = ? WHERE id = ?', expiry(), s.id);
+    renewed = true;
+  }
+
   return {
     sessionId: s.id,
     householdId: s.household_id,
+    renewed,
     profile: s.profile_id ? await getProfile(s.household_id, s.profile_id) : null,
   };
 }

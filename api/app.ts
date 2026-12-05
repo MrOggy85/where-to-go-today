@@ -1,5 +1,5 @@
 import logger from './logger.ts';
-import { type Auth, resolveAuth, sessionTag } from './auth/session.ts';
+import { type Auth, resolveAuth, sessionCookie, sessionTag, withCookie } from './auth/session.ts';
 import { originAllowed } from './auth/guard.ts';
 import { errorResponse } from './db/validate.ts';
 import { getHealth } from './routes/health.ts';
@@ -167,6 +167,8 @@ function isTraversal(pathname: string) {
 }
 
 function done(resp: Response, auth: Auth | null) {
+  // A renewed session (auth/session.ts) re-sends its cookie with the new expiry; never on sign-out, which clears it.
+  if (auth?.renewed && !resp.headers.has('set-cookie')) resp = withCookie(resp, sessionCookie(auth.sessionId));
   return { resp, profileId: auth?.profile?.id ?? null, sessionId: auth?.sessionId };
 }
 
